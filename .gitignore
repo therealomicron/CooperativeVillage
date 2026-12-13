@@ -1,0 +1,7 @@
+# Secrets & local deployment targets
+.env
+
+# Build & Godot cache artifacts
+build/
+.godot/
+*.import.tmp
