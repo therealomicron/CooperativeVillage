@@ -31,8 +31,9 @@ For full architectural details, read [docs/DESIGN_AND_TECH_SPEC.md](docs/DESIGN_
    - `packs/starter_village/` and all core/docs MUST have **zero real-world town references** (only fictional/generic village archetypes).
    - Every pack change affecting gameplay data must keep `pack.json` valid and compatible with server-client SHA-256 pack hash negotiation.
 
-3. **Server Authority & Netcode Discipline:**
+3. **Server Authority, 24/7 World & Netcode Discipline:**
    - The headless server (`village-server`) is the sole authority over world state, player transforms, inventory, quests, and dialogue progression.
+   - **Always-On 24/7 Simulation:** The world simulation ticks continuously even when `0` players are connected (`system-of-systems` mechanics: clock, NPC routines, production/economy, events must never depend on player presence to advance).
    - Local player responsiveness uses **client-side prediction + server reconciliation** calling the exact same `village-core` stepper used by the server.
    - Remote players and NPCs use **snapshot interpolation** (`SnapshotJitterBuffer`).
    - All wire packets use the **versioned message protocol** (`protocol_version` header + channel separation: Channel 0 reliable ordered, Channel 1 unreliable sequenced). Never break wire compatibility without bumping/documenting `protocol_version`.

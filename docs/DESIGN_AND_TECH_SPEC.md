@@ -14,7 +14,7 @@
 
 1. **Map-Agnostic Village Pack Architecture:** The core engine, server, and client contain **zero hardcoded town layouts, NPCs, quests, or real-world town references**. All maps, characters, scripts, translations, and audio live inside pluggable Village Packs (starting with `packs/starter_village`, a purely fictional, generic village).
 2. **Hexagonal Architecture (Ports & Adapters):** Pure simulation logic (`village-core`) is strictly decoupled from Godot scene trees, network peers, and filesystem/database persistence.
-3. **Server-Authoritative Multiplayer:** The headless server owns truth. Clients run **client-side prediction** with server reconciliation for the local player and **snapshot interpolation** for remote entities over a **versioned message protocol**.
+3. **Server-Authoritative Persistent World (24/7 System of Systems):** The headless server owns truth and runs an **always-on, 24/7 simulation** that keeps ticking even when `0` players are connected. Village subsystems (day/night & weather clock, autonomous NPC schedules, crafting/production timers, economy/inventory stocks, world events) interact as decoupled domain systems inside `village-core`, and clients run **client-side prediction** + **snapshot interpolation** over a **versioned message protocol**.
 4. **English Engineering, French-First Content, Full i18n:** All source code, identifiers, comments, logs, and technical docs are in **English (`en`)**. In-game content defaults to **French (`fr`)**, backed by `TranslationServer` keys and locale-aware `dialogue_manifest.json` + `.ogg` voice files for real-time **karaoke word highlighting**.
 5. **Target Hardware & Ergonomics:**
    - **Renderer:** Godot 4.8 **Mobile** renderer (`rendering/renderer/rendering_method="mobile"`).
@@ -214,6 +214,11 @@ Every packet begins with a fixed header:
 - Remote players and NPCs are **never predicted via input replay**; they are interpolated inside `SnapshotJitterBuffer`.
 - Target render clock: `render_time_ms = estimated_server_time_ms - INTERP_DELAY_MS`.
 - Find bracketing snapshots `S0.time <= render_time_ms <= S1.time`, compute `alpha = (render_time_ms - S0.time) / (S1.time - S0.time)`, and interpolate position (`lerp`), yaw (`lerp_angle`), and animation locomotion blend.
+
+### 5.6 Always-On 24/7 Persistent World & System-of-Systems Loop
+- **Continuous Ticking (`0` Players Allowed):** `village-server` never pauses the world simulation when the server is empty. `ITickDriver.step_simulation(tick, fixed_dt)` runs 24/7 so NPC schedules, resource/production cycles, weather/day-night progression, and emergent village events keep unfolding independently of player presence.
+- **System-of-Systems Decoupling:** Each world mechanic (clock/weather, NPC needs & schedules, shops/crafting queues, quests/events) lives as an independent pure system in `village-core` communicating through shared `VillageWorldState` and domain events—never checking "is a player nearby/online" before updating world state.
+- **Empty-Server Optimization & Persistence:** When `connected_peers == 0`, `village-server` skips `WORLD_SNAPSHOT` serialization/broadcasting and player kinematics while continuing world-system ticks and periodic atomic autosaves via `IWorldStateRepository` (plus graceful save on `SIGTERM`).
 
 ---
 
